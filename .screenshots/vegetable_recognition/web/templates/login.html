@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 · 蔬菜图像分类系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-body">
+<div class="login-wrap">
+    <div class="login-card">
+        <div class="login-brand">
+            <span class="brand-mark">
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                    <path d="M12 7c-3.9 0-7 3.1-7 7 0 3.3 2.7 6 6 6 1 0 1.8-.4 2.5-.8.7.4 1.5.8 2.5.8 3.3 0 6-2.7 6-6 0-3.9-3.1-7-7-7z"
+                          fill="currentColor" opacity="0.85"/>
+                    <path d="M12.4 6.6c.2-2 1.6-3.4 3.6-3.6.2 2-1.2 3.5-3.6 3.6z" fill="currentColor"/>
+                </svg>
+            </span>
+            <div>
+                <h1>蔬菜图像分类系统</h1>
+                <p>CNN + 知识蒸馏 · Web 版</p>
+            </div>
+        </div>
+
+        <div class="login-role-tabs" id="role-tabs">
+            <button class="login-role-tab {{ 'active' if role != 'admin' }}" data-role="user" type="button">用户端登录</button>
+            <button class="login-role-tab {{ 'active' if role == 'admin' }}" data-role="admin" type="button">管理端登录</button>
+        </div>
+
+        <form method="post" action="{{ url_for('login_page') }}" class="login-form" autocomplete="off">
+            <input type="hidden" name="role" id="login-role" value="{{ 'admin' if role == 'admin' else 'user' }}">
+
+            <label for="username">用户名</label>
+            <input id="username" name="username" type="text" value="{{ 'admin' if role == 'admin' else '' }}" placeholder="请输入用户名" required autofocus>
+
+            <label for="password">密码</label>
+            <input id="password" name="password" type="password" placeholder="请输入密码" required>
+
+            {% if error %}
+            <div class="login-error">{{ error }}</div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary btn-block" id="login-submit">
+                {{ '进入管理端' if role == 'admin' else '登 录' }}
+            </button>
+            <p class="login-role-tip" id="role-tip">
+                {{ '管理员登录后可管理模型文件、查看系统数据' if role == 'admin' else '普通用户登录后可识别蔬菜、查百科与菜谱' }}
+            </p>
+        </form>
+
+        <p class="login-hint">默认账号：admin / 123456（管理员）　·　user / 123456</p>
+        <p class="login-hint">还没有账号？<a href="{{ url_for('register_page') }}">立即注册</a></p>
+    </div>
+</div>
+
+<script>
+(function () {
+    const tabs = document.querySelectorAll('.login-role-tab');
+    const card = document.querySelector('.login-card');
+    const roleInput = document.getElementById('login-role');
+    const submit = document.getElementById('login-submit');
+    const tip = document.getElementById('role-tip');
+    const username = document.getElementById('username');
+
+    function applyRole(isAdmin) {
+        card.classList.toggle('admin-mode', isAdmin);
+        roleInput.value = isAdmin ? 'admin' : 'user';
+        submit.textContent = isAdmin ? '进入管理端' : '登 录';
+        tip.textContent = isAdmin
+            ? '管理员登录后可管理模型文件、查看系统数据'
+            : '普通用户登录后可识别蔬菜、查百科与菜谱';
+    }
+
+    tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+            const isAdmin = tab.dataset.role === 'admin';
+            tabs.forEach((t) => t.classList.toggle('active', t === tab));
+            applyRole(isAdmin);
+            username.value = isAdmin ? 'admin' : '';
+            username.focus();
+        });
+    });
+
+    // 从「管理端入口」跳转过来时（?role=admin）直接呈现管理端样式
+    applyRole(roleInput.value === 'admin');
+})();
+</script>
+</body>
+</html>

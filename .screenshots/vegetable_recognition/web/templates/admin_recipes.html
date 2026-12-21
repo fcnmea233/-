@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>菜谱管理 · 管理端</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="admin-body vege-bg admin-bg">
+<div class="admin-shell">
+    {% include '_admin_sidebar.html' %}
+
+    <main class="admin-main">
+        <header class="admin-head">
+            <div>
+                <h1>菜谱管理</h1>
+                <p>管理端 · 上传菜名，自动生成食材、步骤与烹饪技巧</p>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('recipes') }}" target="_blank">查看用户端菜谱</a>
+        </header>
+
+        {% if message %}<div class="banner banner-ok">{{ message }}</div>{% endif %}
+        {% if error %}<div class="banner banner-error">{{ error }}</div>{% endif %}
+
+        <div class="admin-two-col">
+            <section class="card">
+                <div class="card-head">
+                    <h2>上传菜名</h2>
+                    <span class="card-sub">每行一个，单次最多 20 个</span>
+                </div>
+                <form method="post" action="{{ url_for('admin_recipe_upload') }}"
+                      enctype="multipart/form-data" class="form-stack">
+                    <label>菜名列表</label>
+                    <textarea name="names" rows="6"
+                              placeholder="番茄牛腩汤&#10;凉拌黄瓜&#10;蒜蓉西兰花"></textarea>
+
+                    <label>或上传菜名文件（.txt / .csv / .md，每行一个菜名）</label>
+                    <input type="file" name="file" accept=".txt,.csv,.md">
+
+                    <label>归属蔬菜</label>
+                    <select name="vegetable">
+                        <option value="">自动识别（按菜名中的蔬菜名 / 别名）</option>
+                        {% for v in vegetables %}
+                        <option value="{{ v }}">{{ v }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <button class="btn btn-admin" type="submit">上传并自动生成</button>
+                </form>
+                <p class="model-warn">系统会自动补全食材、做法步骤、难度、耗时与烹饪技巧；同名菜谱自动跳过。</p>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <h2>菜谱库统计</h2>
+                    <span class="card-sub">共 {{ total }} 道</span>
+                </div>
+                <div class="admin-list">
+                    {% for s in summary %}
+                    <div class="admin-row">
+                        <strong>{{ s.name }}</strong>
+                        <span class="admin-row-meta">{{ s.count }} 道</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <section class="card">
+            <div class="card-head">
+                <h2>已有菜谱</h2>
+                <span class="card-sub">共 {{ total }} 道 · 用户端实时生效</span>
+            </div>
+            {% if items %}
+            <div class="admin-recipe-list">
+                {% for r in items %}
+                <div class="admin-recipe-row">
+                    <div class="admin-recipe-main">
+                        <strong>{{ r.name }}</strong>
+                        <span class="tag">{{ r.vegetable }}</span>
+                        <span class="admin-row-meta">{{ r.difficulty }} · {{ r.time }}</span>
+                    </div>
+                    <div class="admin-recipe-actions">
+                        <a class="btn btn-ghost btn-sm"
+                           href="{{ url_for('recipe_detail', veg=r.vegetable, index=r.index) }}"
+                           target="_blank">预览</a>
+                        <form method="post" action="{{ url_for('admin_recipe_delete') }}">
+                            <input type="hidden" name="vegetable" value="{{ r.vegetable }}">
+                            <input type="hidden" name="index" value="{{ r.index }}">
+                            <button class="btn btn-ghost btn-sm btn-danger" type="submit">删除</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="empty-tip">菜谱库为空，先上传几个菜名吧。</p>
+            {% endif %}
+        </section>
+    </main>
+</div>
+</body>
+</html>

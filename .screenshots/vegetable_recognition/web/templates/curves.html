@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>训练曲线 · 蔬菜图像分类系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="app-body vege-bg curves-bg">
+
+{% include '_topbar.html' %}
+
+<main class="container">
+    <section class="card">
+        <div class="card-head">
+            <h2>训练曲线</h2>
+            <span class="card-sub">准确率与损失随 epoch 的变化 · 绿虚线为最优轮次</span>
+        </div>
+
+        <div class="curve-grid">
+            <figure class="curve curve-wide">
+                <img src="{{ url_for('static', filename='img/training_history.png') }}"
+                     alt="训练曲线：准确率与损失">
+                <figcaption>自建 CNN（教师模型）训练曲线：左为准确率，右为损失</figcaption>
+            </figure>
+
+            <figure class="curve">
+                <img src="{{ url_for('static', filename='img/transfer_history.png') }}"
+                     alt="ResNet18 迁移学习训练曲线">
+                <figcaption>ResNet18 迁移学习曲线</figcaption>
+            </figure>
+
+            <figure class="curve">
+                <img src="{{ url_for('static', filename='img/alexnet_history.png') }}"
+                     alt="AlexNet 迁移学习训练曲线">
+                <figcaption>AlexNet 迁移学习曲线</figcaption>
+            </figure>
+
+            <figure class="curve curve-wide">
+                <img src="{{ url_for('static', filename='img/vgg_history.png') }}"
+                     alt="VGGNet-Mini 自建网络训练曲线">
+                <figcaption>自建 VGG 网络（VGGNet-Mini）训练曲线：左为准确率，右为损失</figcaption>
+            </figure>
+        </div>
+    </section>
+
+    <footer class="foot">训练数据：8 类 × 150 张（手机为干扰类）· 测试集 240 张 · 本机 CPU 推理</footer>
+</main>
+
+</body>
+</html>

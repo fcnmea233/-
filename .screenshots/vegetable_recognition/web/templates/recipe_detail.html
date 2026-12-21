@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ recipe.name }} · 菜谱推荐</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="app-body vege-bg recipe-bg">
+{% include '_topbar.html' %}
+
+<main class="container">
+    <nav class="breadcrumb">
+        <a href="{{ url_for('recipes') }}">菜谱推荐</a>
+        <span>/</span>
+        <a href="{{ url_for('recipes', veg=vegetable) }}">{{ vegetable }}</a>
+        <span>/</span>
+        <span>{{ recipe.name }}</span>
+    </nav>
+
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2 class="detail-title">{{ recipe.name }}</h2>
+                <p class="detail-alias">{{ vegetable }} · {{ recipe.difficulty }} · 约 {{ recipe.time }}</p>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('wiki_detail', name=vegetable) }}">看 {{ vegetable }} 百科</a>
+        </div>
+
+        <div class="recipe-hero">
+            <img class="recipe-hero-img" src="{{ recipe.image or '/static/img/login-bg.jpg' }}" alt="{{ recipe.name }}">
+        </div>
+
+        <div class="recipe-layout">
+            <article class="wiki-block">
+                <h3>所需食材</h3>
+                <ul>{% for x in recipe.ingredients %}<li>{{ x }}</li>{% endfor %}</ul>
+            </article>
+            <article class="wiki-block">
+                <h3>做法步骤</h3>
+                <ol class="steps">{% for x in recipe.steps %}<li>{{ x }}</li>{% endfor %}</ol>
+            </article>
+        </div>
+
+        <div class="tip-box">
+            <strong>烹饪技巧：</strong>{{ recipe.tips }}
+        </div>
+    </section>
+
+    {% if info.nutrition %}
+    <section class="card">
+        <div class="card-head"><h2>食材小知识</h2></div>
+        <ul class="plain-list">
+            {% for x in info.nutrition[:2] %}<li>{{ x }}</li>{% endfor %}
+            {% for x in info.benefits[:2] %}<li>{{ x }}</li>{% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+</main>
+</body>
+</html>

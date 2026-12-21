@@ -1,0 +1,40 @@
+<aside class="admin-side">
+    <div class="admin-brand">
+        <span class="admin-brand-mark">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path d="M12 3l7 3v6.2c0 4.3-2.9 7.4-7 8.8-4.1-1.4-7-4.5-7-8.8V6z"
+                      fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="M8.8 12.2l2.2 2.2 4.2-4.4" fill="none" stroke="currentColor"
+                      stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </span>
+        <div>
+            <h1>蔬菜识别 · 管理端</h1>
+            <p>模型与数据后台</p>
+        </div>
+    </div>
+
+    <nav class="admin-nav">
+        <a class="{{ 'active' if active == 'admin' }}" href="{{ url_for('admin_dashboard') }}">
+            <span class="admin-nav-dot"></span>数据概览
+        </a>
+        <a class="{{ 'active' if active == 'models' }}" href="{{ url_for('admin_models') }}">
+            <span class="admin-nav-dot"></span>模型管理
+        </a>
+        <a class="{{ 'active' if active == 'recipes' }}" href="{{ url_for('admin_recipes') }}">
+            <span class="admin-nav-dot"></span>菜谱管理
+        </a>
+        <a class="{{ 'active' if active == 'wiki' }}" href="{{ url_for('admin_wiki') }}">
+            <span class="admin-nav-dot"></span>百科管理
+        </a>
+        <a class="{{ 'active' if active == 'users' }}" href="{{ url_for('admin_users') }}">
+            <span class="admin-nav-dot"></span>用户管理
+        </a>
+    </nav>
+
+    <div class="admin-side-foot">
+        <span class="admin-user">{{ user }}（管理员）</span>
+        <a href="{{ url_for('index') }}">返回用户端</a>
+        <a href="{{ url_for('logout') }}">退出登录</a>
+    </div>
+</aside>

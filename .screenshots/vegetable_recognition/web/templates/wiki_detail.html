@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ name }} · 蔬菜百科</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="app-body vege-bg wiki-bg" data-vegetable="{{ name }}" data-favorite="{{ 1 if favorite else 0 }}">
+{% include '_topbar.html' %}
+
+<main class="container">
+    <nav class="breadcrumb">
+        <a href="{{ url_for('wiki') }}">蔬菜百科</a>
+        <span>/</span>
+        <span>{{ name }}</span>
+    </nav>
+
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2 class="detail-title">{{ name }}</h2>
+                <p class="detail-alias">{{ info.alias }}</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="btn-fav" type="button">
+                {{ '取消收藏' if favorite else '收藏该蔬菜' }}
+            </button>
+        </div>
+
+        <div class="wiki-hero">
+            <img class="wiki-hero-img" src="/static/img/demo/{{ name }}.jpg" alt="{{ name }}" onerror="this.style.display='none'">
+        </div>
+
+        <div class="chip-row">
+            <span class="info-chip">季节：{{ info.season }}</span>
+            <span class="info-chip">热量：{{ info.kcal }}</span>
+            <span class="info-chip">产地：{{ info.origin }}</span>
+        </div>
+
+        <div class="wiki-sections">
+            <article class="wiki-block">
+                <h3>营养成分</h3>
+                <ul>{% for x in info.nutrition %}<li>{{ x }}</li>{% endfor %}</ul>
+            </article>
+            <article class="wiki-block">
+                <h3>食用功效</h3>
+                <ul>{% for x in info.benefits %}<li>{{ x }}</li>{% endfor %}</ul>
+            </article>
+            <article class="wiki-block">
+                <h3>禁忌人群</h3>
+                <ul>{% for x in info.taboo %}<li>{{ x }}</li>{% endfor %}</ul>
+            </article>
+            <article class="wiki-block">
+                <h3>储存方法</h3>
+                <ul>{% for x in info.storage %}<li>{{ x }}</li>{% endfor %}</ul>
+            </article>
+            <article class="wiki-block">
+                <h3>挑选技巧</h3>
+                <ul>{% for x in info.tips %}<li>{{ x }}</li>{% endfor %}</ul>
+            </article>
+        </div>
+    </section>
+
+    {% if recipes %}
+    <section class="card">
+        <div class="card-head">
+            <h2>相关菜谱</h2>
+            <a class="card-sub" href="{{ url_for('recipes', veg=name) }}">查看全部 →</a>
+        </div>
+        <div class="recipe-grid">
+            {% for recipe in recipes %}
+            <a class="recipe-card" href="{{ url_for('recipe_detail', veg=name, index=loop.index0) }}">
+                <div class="recipe-img-wrap">
+                    <img class="recipe-img" src="{{ recipe.image or '/static/img/login-bg.jpg' }}" alt="{{ recipe.name }}" loading="lazy">
+                </div>
+                <div class="recipe-card-body">
+                    <span class="recipe-name">{{ recipe.name }}</span>
+                    <span class="recipe-sub">{{ recipe.difficulty }} · {{ recipe.time }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <footer class="foot">百科内容为菜品常识整理，不能替代专业医疗或营养建议</footer>
+</main>
+
+<script>
+(function () {
+    const btn = document.getElementById('btn-fav');
+    if (!btn) return;
+    const name = document.body.dataset.vegetable;
+    btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+            const res = await fetch('/api/favorite', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vegetable: name }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error(data.error || '操作失败');
+            btn.textContent = data.active ? '取消收藏' : '收藏该蔬菜';
+        } catch (e) {
+            btn.textContent = '操作失败';
+        } finally {
+            btn.disabled = false;
+        }
+    });
+})();
+</script>
+</body>
+</html>

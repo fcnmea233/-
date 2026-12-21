@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 · 蔬菜图像分类系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="app-body vege-bg profile-bg">
+{% include '_topbar.html' %}
+
+<main class="container">
+    {% if message %}<div class="banner banner-ok">{{ message }}</div>{% endif %}
+    {% if error %}<div class="banner banner-error">{{ error }}</div>{% endif %}
+
+    <div class="grid profile-grid">
+        <section class="card">
+            <div class="card-head">
+                <h2>基本信息</h2>
+                <span class="card-sub">注册于 {{ info.created_at }}</span>
+            </div>
+
+            <div class="avatar-row">
+                {% if avatar_url %}
+                <img class="avatar-img" src="{{ avatar_url }}" alt="我的头像">
+                {% else %}
+                <div class="avatar-img avatar-empty">{{ (info.nickname or info.username)[:1] }}</div>
+                {% endif %}
+                <div class="avatar-side">
+                    <form method="post" enctype="multipart/form-data" class="avatar-form">
+                        <input type="hidden" name="action" value="avatar">
+                        <input type="file" name="avatar" accept="image/*" required>
+                        <button class="btn btn-ghost btn-sm" type="submit">上传头像</button>
+                    </form>
+                    <p class="avatar-tip">支持 JPG / PNG / WEBP / BMP，建议使用正方形图片</p>
+                </div>
+            </div>
+
+            <div class="stat-row">
+                <div class="stat">
+                    <span class="stat-name">识别记录</span>
+                    <span class="stat-value">{{ history_count }}</span>
+                    <span class="stat-note"><a href="{{ url_for('history') }}">查看记录</a></span>
+                </div>
+                <div class="stat">
+                    <span class="stat-name">收藏蔬菜</span>
+                    <span class="stat-value">{{ favorite_count }}</span>
+                    <span class="stat-note"><a href="{{ url_for('history') }}">我的收藏</a></span>
+                </div>
+            </div>
+
+            <form method="post" class="form-stack">
+                <input type="hidden" name="action" value="profile">
+                <label>用户名</label>
+                <input type="text" value="{{ info.username }}" disabled>
+                <label>昵称</label>
+                <input type="text" name="nickname" value="{{ info.nickname or info.username }}" maxlength="20">
+                <button class="btn btn-primary" type="submit">保存资料</button>
+            </form>
+        </section>
+
+        <section class="card">
+            <div class="card-head"><h2>修改密码</h2></div>
+            <form method="post" class="form-stack" autocomplete="off">
+                <input type="hidden" name="action" value="password">
+                <label>原密码</label>
+                <input type="password" name="old_password" required>
+                <label>新密码</label>
+                <input type="password" name="new_password" placeholder="至少 6 位" required>
+                <label>确认新密码</label>
+                <input type="password" name="confirm_password" required>
+                <button class="btn btn-primary" type="submit">更新密码</button>
+            </form>
+        </section>
+    </div>
+
+    <section class="card">
+        <div class="card-head">
+            <h2>系统设置</h2>
+            <span class="card-sub">仅影响当前账号</span>
+        </div>
+        <form method="post" class="form-inline">
+            <input type="hidden" name="action" value="settings">
+            <label class="switch">
+                <input type="checkbox" name="auto_save" {{ 'checked' if settings.auto_save }}>
+                <span>自动保存识别记录</span>
+            </label>
+            <label class="field">
+                <span>默认推理模式</span>
+                <select name="default_mode">
+                    <option value="transfer" {{ 'selected' if settings.default_mode == 'transfer' }}>迁移学习 ResNet18（推荐）</option>
+                    <option value="alexnet" {{ 'selected' if settings.default_mode == 'alexnet' }}>迁移学习 AlexNet</option>
+                    <option value="vgg" {{ 'selected' if settings.default_mode == 'vgg' }}>自建 VGG 网络</option>
+                    <option value="ensemble" {{ 'selected' if settings.default_mode == 'ensemble' }}>集成模型</option>
+                    <option value="teacher" {{ 'selected' if settings.default_mode == 'teacher' }}>教师 CNN</option>
+                    <option value="student" {{ 'selected' if settings.default_mode == 'student' }}>学生蒸馏</option>
+                </select>
+            </label>
+            <button class="btn btn-primary" type="submit">保存设置</button>
+        </form>
+    </section>
+
+    <div class="grid">
+        <section class="card">
+            <div class="card-head"><h2>帮助与反馈</h2></div>
+            <div class="help-list">
+                <p><strong>如何提高识别准确率？</strong>拍摄时让蔬菜占据画面主体，光线充足、背景简洁，避免强反光。</p>
+                <p><strong>为什么有时会识别成「手机」？</strong>该类别是训练时加入的干扰类，说明图片主体可能不是蔬菜。</p>
+                <p><strong>识别记录会保存多久？</strong>默认保留最近 200 条，可随时在记录页删除。</p>
+            </div>
+            <textarea id="feedback" rows="3" placeholder="遇到问题或有建议，写在这里…"></textarea>
+            <button class="btn btn-ghost btn-sm" id="btn-feedback" type="button">提交反馈</button>
+
+            {% if feedbacks %}
+            <div class="feedback-list">
+                <h3 class="feedback-title">我的反馈记录（{{ feedbacks|length }}）</h3>
+                {% for f in feedbacks %}
+                <div class="feedback-item">
+                    <p>{{ f.content }}</p>
+                    <span>{{ f.created_at }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <div class="card-head"><h2>关于我们</h2></div>
+            <div class="about">
+                <p>蔬菜图像分类系统 · 图像识别 / 百科科普 / 菜谱推荐一体化应用。</p>
+                <ul class="plain-list">
+                    <li>识别模型：自建 CNN、知识蒸馏学生模型、ResNet18 / AlexNet 迁移学习</li>
+                    <li>识别类别：番茄、黄瓜、胡萝卜、青椒、土豆、西兰花、茄子（另含干扰类「手机」）</li>
+                    <li>推理方式：测试时增强（原图 + 水平翻转概率平均）</li>
+                    <li>本机 CPU 推理，测试集准确率 87.92%（ResNet18）</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+    const btn = document.getElementById('btn-feedback');
+    const box = document.getElementById('feedback');
+    const toastEl = document.getElementById('toast');
+    function toast(msg, isError) {
+        toastEl.textContent = msg;
+        toastEl.classList.toggle('error', !!isError);
+        toastEl.hidden = false;
+        requestAnimationFrame(() => toastEl.classList.add('show'));
+        setTimeout(() => {
+            toastEl.classList.remove('show');
+            setTimeout(() => { toastEl.hidden = true; }, 250);
+        }, 1800);
+    }
+
+    btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+            const res = await fetch('/api/feedback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: box.value }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error(data.error || '提交失败');
+            box.value = '';
+            toast('反馈已提交，谢谢！');
+        } catch (e) {
+            toast(e.message, true);
+        } finally {
+            btn.disabled = false;
+        }
+    });
+})();
+</script>
+</body>
+</html>

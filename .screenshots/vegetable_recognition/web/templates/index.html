@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>蔬菜图像分类系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="app-body vege-bg index-bg" data-default-mode="{{ settings.default_mode }}">
+
+{% include '_topbar.html' %}
+
+<section class="statusbar" id="statusbar">
+    <span class="status-chip" id="chip-teacher">教师模型：加载中…</span>
+    <span class="status-chip" id="chip-student">学生模型：加载中…</span>
+    <span class="status-chip" id="chip-transfer">ResNet18：加载中…</span>
+    <span class="status-chip" id="chip-alexnet">AlexNet：加载中…</span>
+    <span class="status-chip" id="chip-vgg">VGG：加载中…</span>
+    <span class="status-chip" id="chip-ensemble">集成：加载中…</span>
+    <span class="status-chip" id="chip-device">设备：—</span>
+    <span class="status-classes" id="status-classes"></span>
+</section>
+
+<main class="container">
+    <div class="grid">
+        <!-- 左：输入 -->
+        <section class="card">
+            <div class="card-head">
+                <h2>选择图片</h2>
+                <span class="card-sub">支持 JPG / PNG / BMP，也可直接用摄像头拍摄</span>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" data-tab="upload" type="button">上传图片</button>
+                <button class="tab" data-tab="camera" type="button">摄像头</button>
+            </div>
+
+            <div class="tab-panel" id="panel-upload">
+                <div class="dropzone" id="dropzone">
+                    <svg viewBox="0 0 24 24" width="38" height="38" aria-hidden="true">
+                        <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" fill="none" stroke="currentColor"
+                              stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" fill="none"
+                              stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                    <p class="dropzone-title">点击选择图片，或把图片拖到这里</p>
+                    <p class="dropzone-sub">建议主体清晰、单物体构图</p>
+                    <input type="file" id="file-input" accept="image/*" hidden>
+                </div>
+
+                <div class="preview" id="preview-upload" hidden>
+                    <img id="preview-img" alt="待预测图片">
+                </div>
+
+                <div class="demo-row">
+                    <span class="demo-label">示例：</span>
+                    <button class="chip-btn" data-demo="番茄" type="button">番茄</button>
+                    <button class="chip-btn" data-demo="黄瓜" type="button">黄瓜</button>
+                    <button class="chip-btn" data-demo="胡萝卜" type="button">胡萝卜</button>
+                    <button class="chip-btn" data-demo="青椒" type="button">青椒</button>
+                    <button class="chip-btn" data-demo="土豆" type="button">土豆</button>
+                    <button class="chip-btn" data-demo="西兰花" type="button">西兰花</button>
+                    <button class="chip-btn" data-demo="茄子" type="button">茄子</button>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="panel-camera" hidden>
+                <div class="camera-stage">
+                    <video id="video" autoplay playsinline muted></video>
+                    <div class="camera-placeholder" id="camera-placeholder">摄像头未开启</div>
+                </div>
+                <div class="camera-actions">
+                    <button class="btn btn-ghost" id="btn-camera-open" type="button">打开摄像头</button>
+                    <button class="btn btn-ghost" id="btn-camera-shot" type="button" disabled>拍照并作为输入</button>
+                    <button class="btn btn-ghost" id="btn-camera-close" type="button" disabled>关闭摄像头</button>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="btn btn-primary btn-lg" id="btn-predict" type="button" disabled>开始预测</button>
+                <button class="btn btn-ghost" id="btn-reset" type="button">清空</button>
+            </div>
+        </section>
+
+        <!-- 右：结果 -->
+        <section class="card">
+            <div class="card-head">
+                <h2>预测结果</h2>
+                <span class="card-sub">TTA 双视角概率平均</span>
+            </div>
+
+            <div class="segment" id="mode-segment">
+                <button class="segment-btn active" data-mode="fused" type="button">融合推荐 ⭐</button>
+                <button class="segment-btn" data-mode="transfer" type="button">ResNet18</button>
+                <button class="segment-btn" data-mode="teacher" type="button">教师 CNN</button>
+                <button class="segment-btn" data-mode="student" type="button">学生蒸馏</button>
+                <button class="segment-btn" data-mode="ensemble" type="button">双模集成</button>
+                <button class="segment-btn" data-mode="alexnet" type="button">AlexNet</button>
+                <button class="segment-btn" data-mode="vgg" type="button">VGG 自建</button>
+            </div>
+
+            <div class="result" id="result">
+                <div class="result-empty" id="result-empty">
+                    <p>尚未预测</p>
+                    <span>选择一张图片，点击「开始预测」查看结果</span>
+                </div>
+
+                <div class="result-main" id="result-main" hidden>
+                    <div class="result-label-row">
+                        <span class="result-label" id="result-label">—</span>
+                        <span class="result-conf" id="result-conf">—</span>
+                    </div>
+                    <div class="conf-bar"><i id="conf-bar-fill"></i></div>
+                    <ul class="top3" id="top3"></ul>
+                    <p class="result-meta" id="result-meta"></p>
+                    <div class="result-links" id="result-links" hidden>
+                        <a class="btn btn-ghost btn-sm" id="link-wiki" href="#">查看蔬菜百科</a>
+                        <a class="btn btn-ghost btn-sm" id="link-recipe" href="#">推荐菜谱</a>
+                    </div>
+
+                    <div class="similar" id="similar" hidden>
+                        <h3 class="similar-title">相似蔬菜对比</h3>
+                        <div class="similar-grid" id="similar-grid"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    {% if recent %}
+    <section class="card">
+        <div class="card-head">
+            <h2>最近识别</h2>
+            <div class="head-actions">
+                <span class="card-sub">点击缩略图可载入再次识别</span>
+                <a class="btn btn-ghost btn-sm" href="{{ url_for('history') }}">全部记录</a>
+            </div>
+        </div>
+        <div class="recent-row">
+            {% for r in recent %}
+            <a class="recent-item" href="{{ url_for('index') }}?img={{ r.image_url | urlencode }}">
+                <img src="{{ r.image_url }}" alt="{{ r.label }} 识别图">
+                <span class="recent-label">{{ r.label }}</span>
+                <span class="recent-meta">{{ '%.2f' | format(r.confidence) }}% · {{ r.created_at[5:16] }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- 模型表现 -->
+    <section class="card">
+        <div class="card-head">
+            <h2>模型表现</h2>
+            <div class="head-actions">
+                <button class="btn btn-ghost btn-sm" id="btn-accuracy" type="button">评估测试集准确率</button>
+                <a class="btn btn-ghost btn-sm" href="{{ url_for('curves') }}">查看训练曲线</a>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat">
+                <span class="stat-name">教师模型</span>
+                <span class="stat-value" id="stat-teacher">—</span>
+                <span class="stat-note">VegetableCNN · 20 epoch</span>
+            </div>
+            <div class="stat">
+                <span class="stat-name">学生模型</span>
+                <span class="stat-value" id="stat-student">—</span>
+                <span class="stat-note">知识蒸馏 · T=2 · α=2.0</span>
+            </div>
+            <div class="stat">
+                <span class="stat-name">集成模型</span>
+                <span class="stat-value" id="stat-ensemble">—</span>
+                <span class="stat-note" id="stat-note">点击右上角评估</span>
+            </div>
+            <div class="stat stat-highlight">
+                <span class="stat-name">迁移学习 · ResNet18</span>
+                <span class="stat-value" id="stat-transfer">—</span>
+                <span class="stat-note">ImageNet 预训练 · 冻结主干微调</span>
+            </div>
+            <div class="stat stat-highlight">
+                <span class="stat-name">迁移学习 · AlexNet</span>
+                <span class="stat-value" id="stat-alexnet">—</span>
+                <span class="stat-note">ImageNet 预训练 · 冻结卷积层</span>
+            </div>
+            <div class="stat">
+                <span class="stat-name">自建 VGG 网络</span>
+                <span class="stat-value" id="stat-vgg">—</span>
+                <span class="stat-note">VGGNet-Mini · 4 块卷积 · 从零训练</span>
+            </div>
+        </div>
+    </section>
+
+    <footer class="foot">训练数据：8 类 × 150 张（手机为干扰类）· 测试集 240 张 · 本机 CPU 推理</footer>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

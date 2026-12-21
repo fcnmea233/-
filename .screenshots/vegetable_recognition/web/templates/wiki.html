@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>蔬菜百科 · 蔬菜图像分类系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="app-body vege-bg wiki-bg">
+{% include '_topbar.html' %}
+
+<main class="container">
+    <section class="card">
+        <div class="card-head">
+            <h2>蔬菜百科知识库</h2>
+            <span class="card-sub">营养 · 功效 · 禁忌 · 储存 · 挑选</span>
+        </div>
+
+        <form class="searchbar" method="get" action="{{ url_for('wiki') }}">
+            <input type="text" name="q" value="{{ keyword }}" placeholder="搜索蔬菜名称或别名，如：西红柿">
+            <button class="btn btn-primary btn-sm" type="submit">搜索</button>
+            {% if keyword %}<a class="btn btn-ghost btn-sm" href="{{ url_for('wiki') }}">清空</a>{% endif %}
+        </form>
+
+        {% if items %}
+        <div class="wiki-grid">
+            {% for item in items %}
+            <a class="wiki-card" href="{{ url_for('wiki_detail', name=item.name) }}">
+                <div class="wiki-img-wrap">
+                    <img class="wiki-img" src="/static/img/demo/{{ item.name }}.jpg" alt="{{ item.name }}" loading="lazy" onerror="this.style.display='none'">
+                </div>
+                <div class="wiki-card-body">
+                    <div class="wiki-card-head">
+                        <span class="wiki-name">{{ item.name }}</span>
+                        {% if item.name in favorites %}<span class="tag tag-fav">已收藏</span>{% endif %}
+                    </div>
+                    <p class="wiki-alias">{{ item.alias }}</p>
+                    <div class="wiki-meta">
+                        <span>{{ item.season }}</span>
+                        <span>{{ item.kcal }}</span>
+                        <span>{{ item.recipe_count }} 道菜谱</span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty-tip">没有找到匹配的蔬菜，换个关键词试试。</p>
+        {% endif %}
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<header class="topbar">
+    <div class="brand">
+        <span class="brand-mark">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                <path d="M12 7c-3.9 0-7 3.1-7 7 0 3.3 2.7 6 6 6 1 0 1.8-.4 2.5-.8.7.4 1.5.8 2.5.8 3.3 0 6-2.7 6-6 0-3.9-3.1-7-7-7z"
+                      fill="currentColor" opacity="0.85"/>
+                <path d="M12.4 6.6c.2-2 1.6-3.4 3.6-3.6.2 2-1.2 3.5-3.6 3.6z" fill="currentColor"/>
+            </svg>
+        </span>
+        <div class="brand-text">
+            <h1>蔬菜图像分类系统</h1>
+            <p>看菜识菜 · 百科科普 · 菜谱推荐</p>
+        </div>
+    </div>
+    <nav class="topnav">
+        <a class="{{ 'active' if active == 'index' }}" href="{{ url_for('index') }}">图像识别</a>
+        <a class="{{ 'active' if active == 'wiki' }}" href="{{ url_for('wiki') }}">蔬菜百科</a>
+        <a class="{{ 'active' if active == 'recipes' }}" href="{{ url_for('recipes') }}">菜谱推荐</a>
+        <a class="{{ 'active' if active == 'history' }}" href="{{ url_for('history') }}">识别记录</a>
+        <a class="{{ 'active' if active == 'profile' }}" href="{{ url_for('profile') }}">个人中心</a>
+        <a class="{{ 'active' if active == 'curves' }}" href="{{ url_for('curves') }}">训练曲线</a>
+    </nav>
+    <div class="topbar-right">
+        <span class="user-chip">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" fill="currentColor"/>
+                <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z" fill="currentColor"/>
+            </svg>
+            {{ user }}
+        </span>
+        {% if session.get('role') == 'admin' %}
+        <a class="btn btn-admin-entry btn-sm" href="{{ url_for('admin_dashboard') }}">管理后台</a>
+        {% endif %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('logout') }}">退出登录</a>
+    </div>
+</header>

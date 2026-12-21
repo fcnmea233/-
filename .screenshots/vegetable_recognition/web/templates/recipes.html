@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>菜谱推荐 · 蔬菜图像分类系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="app-body vege-bg recipe-bg">
+{% include '_topbar.html' %}
+
+<main class="container">
+    <section class="card">
+        <div class="card-head">
+            <h2>菜谱做法推荐</h2>
+            <span class="card-sub">按识别的蔬菜智能匹配家常菜</span>
+        </div>
+
+        <div class="filter-row">
+            <a class="chip-btn {{ 'active' if not veg }}" href="{{ url_for('recipes') }}">全部</a>
+            {% for name in vegetables %}
+            <a class="chip-btn {{ 'active' if veg == name }}" href="{{ url_for('recipes', veg=name) }}">{{ name }}</a>
+            {% endfor %}
+        </div>
+
+        {% if items %}
+        <div class="recipe-grid">
+            {% for item in items %}
+            <a class="recipe-card" href="{{ url_for('recipe_detail', veg=item.vegetable, index=item.index) }}">
+                <div class="recipe-img-wrap">
+                    <img class="recipe-img" src="{{ item.image or '/static/img/login-bg.jpg' }}" alt="{{ item.name }}" loading="lazy">
+                </div>
+                <div class="recipe-card-body">
+                    <div class="recipe-card-head">
+                        <span class="recipe-name">{{ item.name }}</span>
+                        <span class="tag">{{ item.vegetable }}</span>
+                    </div>
+                    <span class="recipe-sub">{{ item.difficulty }} · {{ item.time }}</span>
+                    <span class="recipe-ing">{{ item.ingredients[:3] | join('、') }}{% if item.ingredients|length > 3 %}…{% endif %}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty-tip">该蔬菜暂时没有菜谱。</p>
+        {% endif %}
+    </section>
+</main>
+</body>
+</html>

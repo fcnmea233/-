@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>百科管理 · 管理端</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="admin-body vege-bg admin-bg">
+<div class="admin-shell">
+    {% include '_admin_sidebar.html' %}
+
+    <main class="admin-main">
+        <header class="admin-head">
+            <div>
+                <h1>蔬菜百科管理</h1>
+                <p>管理端 · 修改百科条目内容，保存后用户端实时生效</p>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('wiki') }}" target="_blank">查看用户端百科</a>
+        </header>
+
+        {% if message %}<div class="banner banner-ok">{{ message }}</div>{% endif %}
+        {% if error %}<div class="banner banner-error">{{ error }}</div>{% endif %}
+
+        <section class="card">
+            <div class="card-head">
+                <h2>百科条目</h2>
+                <span class="card-sub">共 {{ items|length }} 种蔬菜</span>
+            </div>
+            <div class="admin-recipe-list">
+                {% for item in items %}
+                <div class="admin-recipe-row">
+                    <div class="admin-recipe-main">
+                        <strong>{{ item.name }}</strong>
+                        {% if item.alias %}<span class="admin-row-meta">别名：{{ item.alias }}</span>{% endif %}
+                        <span class="admin-row-meta">{{ item.season or '—' }} · {{ item.kcal or '—' }} · {{ item.item_count }} 条要点</span>
+                    </div>
+                    <div class="admin-recipe-actions">
+                        <a class="btn btn-ghost btn-sm"
+                           href="{{ url_for('wiki_detail', name=item.name) }}"
+                           target="_blank">预览</a>
+                        <a class="btn btn-admin btn-sm"
+                           href="{{ url_for('admin_wiki_edit', name=item.name) }}">编辑</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>

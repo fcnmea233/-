@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据概览 · 管理端</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="admin-body vege-bg admin-bg">
+<div class="admin-shell">
+    {% include '_admin_sidebar.html' %}
+
+    <main class="admin-main">
+        <header class="admin-head">
+            <div>
+                <h1>数据概览</h1>
+                <p>管理端 · 全站用户与业务数据、模型运行状态一览</p>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_models') }}">进入模型管理</a>
+        </header>
+
+        <div class="admin-stats">
+            <div class="admin-stat">
+                <span class="admin-stat-name">注册用户</span>
+                <span class="admin-stat-value">{{ stats.users }}</span>
+                <span class="admin-stat-note">普通用户账号</span>
+            </div>
+            <div class="admin-stat">
+                <span class="admin-stat-name">识别记录</span>
+                <span class="admin-stat-value">{{ stats.history }}</span>
+                <span class="admin-stat-note">全部历史识别</span>
+            </div>
+            <div class="admin-stat">
+                <span class="admin-stat-name">收藏总数</span>
+                <span class="admin-stat-value">{{ stats.favorites }}</span>
+                <span class="admin-stat-note">用户收藏的蔬菜</span>
+            </div>
+            <div class="admin-stat">
+                <span class="admin-stat-name">用户反馈</span>
+                <span class="admin-stat-value">{{ stats.feedback }}</span>
+                <span class="admin-stat-note">收到的意见与建议</span>
+            </div>
+        </div>
+
+        <section class="card">
+            <div class="card-head">
+                <h2>模型运行状态</h2>
+                <span class="card-sub">共 5 个槽位 · 上传与重载在「模型管理」</span>
+            </div>
+            <div class="model-mini-grid">
+                {% for s in slots %}
+                <div class="model-mini">
+                    <div class="model-mini-head">
+                        <strong>{{ s.title }}</strong>
+                        <span class="badge {{ 'badge-ok' if s.loaded else 'badge-bad' }}">{{ '已加载' if s.loaded else '未加载' }}</span>
+                    </div>
+                    <p class="model-mini-file">{{ s.file }}</p>
+                    <p class="model-mini-meta">
+                        {{ s.size_mb if s.size_mb is not none else '—' }} MB
+                        {% if s.accuracy is not none %} · 测试准确率 {{ '%.2f' | format(s.accuracy * 100) }}%{% endif %}
+                    </p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <div class="admin-two-col">
+            <section class="card">
+                <div class="card-head"><h2>最近识别</h2></div>
+                {% if recent %}
+                <div class="admin-list">
+                    {% for r in recent %}
+                    <div class="admin-row">
+                        <div>
+                            <strong>{{ r.label }}</strong>
+                            <span class="admin-row-sub">{{ '%.2f' | format(r.confidence) }}%</span>
+                        </div>
+                        <span class="admin-row-meta">{{ r.username or '未知用户' }} · {{ r.created_at }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="empty-tip">暂无识别记录。</p>
+                {% endif %}
+            </section>
+
+            <section class="card">
+                <div class="card-head"><h2>最近反馈</h2></div>
+                {% if feedbacks %}
+                <div class="admin-list">
+                    {% for f in feedbacks %}
+                    <div class="admin-row admin-row-stack">
+                        <p>{{ f.content }}</p>
+                        <span class="admin-row-meta">{{ f.username or '未知用户' }} · {{ f.created_at }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="empty-tip">暂无用户反馈。</p>
+                {% endif %}
+            </section>
+        </div>
+    </main>
+</div>
+</body>
+</html>

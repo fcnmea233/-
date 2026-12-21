@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理 · 管理端</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="admin-body vege-bg admin-bg">
+<div class="admin-shell">
+    {% include '_admin_sidebar.html' %}
+
+    <main class="admin-main">
+        <header class="admin-head">
+            <div>
+                <h1>用户管理</h1>
+                <p>管理端 · 查看全部账号，重置密码、调整角色或删除用户</p>
+            </div>
+        </header>
+
+        {% if message %}<div class="banner banner-ok">{{ message }}</div>{% endif %}
+        {% if error %}<div class="banner banner-error">{{ error }}</div>{% endif %}
+
+        <section class="card">
+            <div class="card-head">
+                <h2>账号列表</h2>
+                <span class="card-sub">共 {{ users|length }} 个账号</span>
+            </div>
+            <div class="admin-recipe-list">
+                {% for u in users %}
+                <div class="admin-recipe-row user-row">
+                    <div class="admin-recipe-main">
+                        <strong>{{ u.username }}</strong>
+                        {% if u.role == 'admin' %}
+                        <span class="badge badge-ok">管理员</span>
+                        {% else %}
+                        <span class="badge">普通用户</span>
+                        {% endif %}
+                        {% if u.username|lower == 'admin' %}
+                        <span class="tag">内置账号</span>
+                        {% endif %}
+                        {% if u.id == my_uid %}
+                        <span class="tag">当前登录</span>
+                        {% endif %}
+                        <span class="admin-row-meta">{{ u.created_at }}</span>
+                        <span class="admin-row-meta">识别记录 {{ u.history_count }} 条 · 收藏 {{ u.favorite_count }} 个</span>
+                    </div>
+                    <div class="user-actions">
+                        <form method="post" action="{{ url_for('admin_user_reset_password') }}">
+                            <input type="hidden" name="uid" value="{{ u.id }}">
+                            <input type="password" name="new_password" placeholder="新密码（≥6位）"
+                                   minlength="6" required autocomplete="new-password">
+                            <button class="btn btn-ghost btn-sm" type="submit">重置密码</button>
+                        </form>
+                        {% if u.username|lower != 'admin' and u.id != my_uid %}
+                        <form method="post" action="{{ url_for('admin_user_role') }}">
+                            <input type="hidden" name="uid" value="{{ u.id }}">
+                            <input type="hidden" name="role" value="{{ 'user' if u.role == 'admin' else 'admin' }}">
+                            <button class="btn btn-ghost btn-sm" type="submit">
+                                {{ '设为普通用户' if u.role == 'admin' else '设为管理员' }}
+                            </button>
+                        </form>
+                        <form method="post" action="{{ url_for('admin_user_delete') }}"
+                              onsubmit="return confirm('确定删除用户「{{ u.username }}」及其全部识别记录、收藏和反馈吗？此操作不可恢复。')">
+                            <input type="hidden" name="uid" value="{{ u.id }}">
+                            <button class="btn btn-ghost btn-sm btn-danger" type="submit">删除用户</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="model-warn">内置 admin 账号不可修改角色或删除；删除用户会同时清理其识别记录、收藏、反馈和头像文件。</p>
+        </section>
+    </main>
+</div>
+</body>
+</html>

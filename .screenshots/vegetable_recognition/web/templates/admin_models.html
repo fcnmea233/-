@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模型管理 · 管理端</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="admin-body vege-bg admin-bg">
+<div class="admin-shell">
+    {% include '_admin_sidebar.html' %}
+
+    <main class="admin-main">
+        <header class="admin-head">
+            <div>
+                <h1>模型管理</h1>
+                <p>管理端 · 5 个模型槽位，上传后热加载生效，无需重启服务</p>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_dashboard') }}">返回概览</a>
+        </header>
+
+        {% if message %}<div class="banner banner-ok">{{ message }}</div>{% endif %}
+        {% if error %}<div class="banner banner-error">{{ error }}</div>{% endif %}
+
+        <div class="model-grid">
+            {% for s in slots %}
+            <div class="model-card">
+                <div class="model-card-head">
+                    <div>
+                        <h3>{{ s.title }}</h3>
+                        <p class="model-file">{{ s.file }}</p>
+                    </div>
+                    <span class="badge {{ 'badge-ok' if s.loaded else 'badge-bad' }}">
+                        {{ '运行中' if s.loaded else '未加载' }}
+                    </span>
+                </div>
+
+                <dl class="model-facts">
+                    <div><dt>模型结构</dt><dd>{{ s.arch or '自建 CNN（VegetableCNN）' }}</dd></div>
+                    <div><dt>文件大小</dt><dd>{{ s.size_mb if s.size_mb is not none else '—' }} MB</dd></div>
+                    <div><dt>文件更新时间</dt><dd>{{ s.mtime or '文件缺失' }}</dd></div>
+                    <div><dt>测试集准确率</dt>
+                        <dd>{% if s.accuracy is not none %}{{ '%.2f' | format(s.accuracy * 100) }}%{% else %}—{% endif %}</dd>
+                    </div>
+                    <div><dt>训练轮数</dt><dd>{{ s.epochs if s.epochs is not none else '—' }}</dd></div>
+                    <div><dt>参数量</dt>
+                        <dd>{% if s.params %}{{ '%.2f' | format(s.params / 1000000) }} M{% else %}—{% endif %}</dd>
+                    </div>
+                    <div><dt>识别类别</dt><dd>{{ classes | length }} 类（含干扰类）</dd></div>
+                </dl>
+
+                <div class="model-actions">
+                    <form method="post" action="{{ url_for('admin_model_reload') }}">
+                        <input type="hidden" name="slot" value="{{ s.slot }}">
+                        <button class="btn btn-ghost btn-sm" type="submit">重新加载</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin_model_upload') }}"
+                          enctype="multipart/form-data" class="model-upload">
+                        <input type="hidden" name="slot" value="{{ s.slot }}">
+                        <input type="file" name="model" accept=".pth,.pt" required>
+                        <button class="btn btn-admin btn-sm" type="submit">上传替换</button>
+                    </form>
+                </div>
+                <p class="model-warn">上传会先备份当前文件为 .bak；若新模型加载失败将自动回滚。</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <section class="card">
+            <div class="card-head"><h2>模型组合状态</h2></div>
+            <div class="form-inline">
+                <span class="tag {{ 'tag-fav' if ensemble else '' }}">知识蒸馏集成：{{ '可用' if ensemble else '不可用' }}</span>
+                <span class="tag">识别类别：{{ classes | join('、') }}</span>
+            </div>
+            <div class="help-list" style="margin-top:14px">
+                <p><strong>重新加载</strong>：从磁盘重新读取该槽位模型文件，用于替换文件后手动生效。</p>
+                <p><strong>上传替换</strong>：上传 .pth / .pt 权重到对应槽位，校验通过后立即生效；教师与学生模型的类别顺序需一致，否则集成模式自动关闭。</p>
+                <p><strong>建议</strong>：迁移学习模型（ResNet18 / AlexNet）准确率最高，建议作为用户端默认推理模式。</p>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>编辑 {{ name }} · 百科管理</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="admin-body vege-bg admin-bg">
+<div class="admin-shell">
+    {% include '_admin_sidebar.html' %}
+
+    <main class="admin-main">
+        <header class="admin-head">
+            <div>
+                <h1>编辑百科 · {{ name }}</h1>
+                <p>管理端 · 修改后保存，用户端百科页立即显示新内容</p>
+            </div>
+            <div class="admin-head-actions">
+                <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_wiki') }}">返回列表</a>
+                <a class="btn btn-ghost btn-sm"
+                   href="{{ url_for('wiki_detail', name=name) }}" target="_blank">查看用户端页面</a>
+            </div>
+        </header>
+
+        {% if message %}<div class="banner banner-ok">{{ message }}</div>{% endif %}
+        {% if error %}<div class="banner banner-error">{{ error }}</div>{% endif %}
+
+        <section class="card">
+            <div class="card-head">
+                <h2>基本信息</h2>
+                <span class="card-sub">{{ name }}</span>
+            </div>
+            <form method="post" action="{{ url_for('admin_wiki_edit', name=name) }}" class="form-stack">
+                <div class="wiki-edit-grid">
+                    {% for field, label, hint in text_fields %}
+                    <div class="form-stack">
+                        <label for="f-{{ field }}">{{ label }}</label>
+                        <input id="f-{{ field }}" type="text" name="{{ field }}"
+                               value="{{ info.get(field, '') }}" placeholder="{{ hint }}">
+                    </div>
+                    {% endfor %}
+                </div>
+
+                {% for field, label, hint in list_fields %}
+                <label for="f-{{ field }}">{{ label }}<span class="wiki-edit-hint">（{{ hint }}）</span></label>
+                <textarea id="f-{{ field }}" name="{{ field }}" rows="4"
+                          placeholder="{{ hint }}">{{ info.get(field, []) | join('\n') }}</textarea>
+                {% endfor %}
+
+                <button class="btn btn-admin" type="submit">保存百科内容</button>
+            </form>
+            <p class="model-warn">保存会直接写入 knowledge.json，重启服务后修改依然保留；多个要点请每行写一条。</p>
+        </section>
+    </main>
+</div>
+</body>
+</html>

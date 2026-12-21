@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>识别记录 · 蔬菜图像分类系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="app-body vege-bg history-bg">
+{% include '_topbar.html' %}
+
+<main class="container">
+    <section class="card">
+        <div class="card-head">
+            <h2>识别记录与收藏</h2>
+            <span class="card-sub">共 {{ total_count }} 条 · 最多展示最近 200 条 · 可在个人中心关闭自动保存</span>
+        </div>
+
+        <form class="searchbar" method="get" action="{{ url_for('history') }}">
+            {% if veg %}<input type="hidden" name="veg" value="{{ veg }}">{% endif %}
+            <input type="search" name="q" value="{{ keyword }}" placeholder="搜索类别 / 推理模式 / 时间，如「番茄」「transfer」…">
+            <button class="btn btn-ghost btn-sm" type="submit">搜索</button>
+            {% if keyword or veg %}<a class="btn btn-ghost btn-sm" href="{{ url_for('history') }}">重置</a>{% endif %}
+        </form>
+
+        {% if labels %}
+        <div class="filter-row">
+            <a class="chip-btn {{ 'active' if not veg }}" href="{{ url_for('history', q=keyword or None) }}">全部（{{ total_count }}）</a>
+            {% for item in labels %}
+            <a class="chip-btn {{ 'active' if veg == item.name }}" href="{{ url_for('history', veg=item.name, q=keyword or None) }}">{{ item.name }}（{{ item.count }}）</a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="tabs" id="history-tabs">
+            <button class="tab active" data-tab="records" type="button">识别记录（{{ records|length }}）</button>
+            <button class="tab" data-tab="favorites" type="button">我的收藏（{{ favorite_items|length }}）</button>
+        </div>
+
+        <div id="panel-records">
+            {% if records %}
+            <div class="history-list">
+                {% for r in records %}
+                <div class="history-item" data-id="{{ r.id }}">
+                    {% if r.image_url %}
+                    <img class="history-thumb" src="{{ r.image_url }}" alt="{{ r.label }} 识别图">
+                    {% else %}
+                    <div class="history-thumb history-thumb-empty">无图</div>
+                    {% endif %}
+                    <div class="history-body">
+                        <div class="history-title">
+                            <strong>{{ r.label }}</strong>
+                            <span class="history-conf">{{ '%.2f' | format(r.confidence) }}%</span>
+                        </div>
+                        <p class="history-meta">{{ r.mode }} · {{ r.created_at }}</p>
+                        <div class="history-actions">
+                            {% if r.has_wiki %}<a class="btn btn-ghost btn-sm" href="{{ url_for('wiki_detail', name=r.label) }}">百科</a>{% endif %}
+                            {% if r.has_recipe %}<a class="btn btn-ghost btn-sm" href="{{ url_for('recipes', veg=r.label) }}">菜谱</a>{% endif %}
+                            {% if r.image_url %}<a class="btn btn-ghost btn-sm" href="{{ url_for('index') }}?img={{ r.image_url | urlencode }}">再次识别</a>{% endif %}
+                            <button class="btn btn-ghost btn-sm btn-danger" data-delete="{{ r.id }}" type="button">删除</button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% elif keyword or veg %}
+            <p class="empty-tip">没有符合当前筛选条件的记录，试试<a href="{{ url_for('history') }}">查看全部记录</a>。</p>
+            {% else %}
+            <p class="empty-tip">还没有识别记录，去<a href="{{ url_for('index') }}">识别一张图片</a>试试。</p>
+            {% endif %}
+        </div>
+
+        <div id="panel-favorites" hidden>
+            {% if favorite_items %}
+            <div class="wiki-grid">
+                {% for item in favorite_items %}
+                <div class="wiki-card" data-fav="{{ item.name }}">
+                    <div class="wiki-card-head">
+                        <a class="wiki-name" href="{{ url_for('wiki_detail', name=item.name) }}">{{ item.name }}</a>
+                        <button class="btn btn-ghost btn-sm" data-unfav="{{ item.name }}" type="button">取消收藏</button>
+                    </div>
+                    <p class="wiki-alias">{{ item.alias }}</p>
+                    <div class="wiki-meta">
+                        <span>{{ item.kcal }}</span>
+                        <a href="{{ url_for('recipes', veg=item.name) }}">{{ item.recipe_count }} 道菜谱</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="empty-tip">还没有收藏的蔬菜，可以在<a href="{{ url_for('wiki') }}">蔬菜百科</a>里收藏。</p>
+            {% endif %}
+        </div>
+    </section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+    const toastEl = document.getElementById('toast');
+    function toast(msg, isError) {
+        toastEl.textContent = msg;
+        toastEl.classList.toggle('error', !!isError);
+        toastEl.hidden = false;
+        requestAnimationFrame(() => toastEl.classList.add('show'));
+        setTimeout(() => {
+            toastEl.classList.remove('show');
+            setTimeout(() => { toastEl.hidden = true; }, 250);
+        }, 1800);
+    }
+
+    document.querySelectorAll('#history-tabs .tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('#history-tabs .tab')
+                .forEach((t) => t.classList.toggle('active', t === tab));
+            document.getElementById('panel-records').hidden = tab.dataset.tab !== 'records';
+            document.getElementById('panel-favorites').hidden = tab.dataset.tab !== 'favorites';
+        });
+    });
+
+    document.querySelectorAll('[data-delete]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/history/' + btn.dataset.delete + '/delete', { method: 'POST' });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || '删除失败');
+                btn.closest('.history-item').remove();
+                toast('已删除该条记录');
+            } catch (e) {
+                toast(e.message, true);
+                btn.disabled = false;
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-unfav]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/favorite', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ vegetable: btn.dataset.unfav }),
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || '操作失败');
+                btn.closest('.wiki-card').remove();
+                toast('已取消收藏');
+            } catch (e) {
+                toast(e.message, true);
+                btn.disabled = false;
+            }
+        });
+    });
+})();
+</script>
+</body>
+</html>
